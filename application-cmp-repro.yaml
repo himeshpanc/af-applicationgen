@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cmp-repro-empty-env
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/himeshpanc/af-applicationgen.git
+    targetRevision: HEAD
+    path: .
+    plugin:
+      name: argocd-cm-plugin
+      env:
+        - name: ORG_SYSTEM
+          value: ""           # empty → plugin should fail
+        - name: ORG_COMPONENT
+          value: "test-comp"
+        - name: ORG_ROLE
+          value: "test-role"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cmp-repro
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

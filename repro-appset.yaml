@@ -1,0 +1,50 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: appset-repro-skiponfailure
+  namespace: argocd
+spec:
+
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - list:
+        elements:
+          - name: ok-a
+            namespace: repro-a
+            env: dev
+          - name: ok-b
+            namespace: repro-b
+            env: dev
+          - name: ok-c
+            namespace: repro-c
+            env: dev
+          - name: ok-d
+            namespace: repro-d
+            env: dev
+          - name: broken-one
+            namespace: repro-broken
+            env: dev
+
+  template:
+    metadata:
+      name: "repro-{{.name}}"
+      annotations:
+        repro/env: "{{.env}}"
+    spec:
+      project: default
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{.namespace}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+      source:
+        repoURL: https://github.com/himeshpanc/af-applicationgen.git
+        targetRevision: HEAD
+        path: '{{ if eq .name "broken-one" }}non-existent-dir{{ else }}.{{ end }}'
